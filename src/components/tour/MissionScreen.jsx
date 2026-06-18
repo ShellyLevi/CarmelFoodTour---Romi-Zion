@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import PhotoCapture from '@/components/tour/PhotoCapture';
@@ -18,6 +18,87 @@ function getYouTubeEmbedUrl(url) {
   return url;
 }
 
+function MemoriesSlideshow({ images, musicPath, onDone }) {
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const audioRef = useRef(null);
+
+  useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.volume = 0.6;
+      audioRef.current.play().catch(() => {});
+    }
+    return () => {
+      if (audioRef.current) {
+        audioRef.current.pause();
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCurrentIndex(i => (i + 1) % images.length);
+    }, 2000);
+    return () => clearInterval(timer);
+  }, [images.length]);
+
+  return (
+    <motion.div
+      key="memories"
+      initial={{ opacity: 0, scale: 0.95 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0 }}
+      className="flex flex-col items-center w-full max-w-sm text-center"
+    >
+      {musicPath && <audio ref={audioRef} src={musicPath} loop preload="auto" />}
+
+      <motion.p
+        className="text-xl font-black text-white drop-shadow-lg mb-4"
+        animate={{ opacity: [0.8, 1, 0.8] }}
+        transition={{ duration: 2, repeat: Infinity }}
+      >
+        💕 רגעים יפים 💕
+      </motion.p>
+
+      <div className="relative w-full rounded-3xl overflow-hidden shadow-2xl border-4 border-white/80 mb-4" style={{ aspectRatio: '1/1' }}>
+        <AnimatePresence>
+          <motion.img
+            key={currentIndex}
+            src={images[currentIndex]}
+            alt="זיכרון יפה"
+            className="absolute inset-0 w-full h-full object-cover"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
+          />
+        </AnimatePresence>
+      </div>
+
+      <div className="flex gap-1.5 mb-4 flex-wrap justify-center max-w-xs">
+        {images.map((_, i) => (
+          <button
+            key={i}
+            onClick={() => setCurrentIndex(i)}
+            className={`h-2 rounded-full transition-all ${i === currentIndex ? 'bg-white w-5' : 'bg-white/40 w-2'}`}
+          />
+        ))}
+      </div>
+
+      <p className="text-sm text-white/70 drop-shadow mb-5 font-medium">
+        {currentIndex + 1} / {images.length}
+      </p>
+
+      <Button
+        size="lg"
+        onClick={onDone}
+        className="bg-white/90 hover:bg-white text-foreground rounded-full w-full py-5 text-base font-bold shadow-lg"
+      >
+        המשיכו לתחנה הבאה ❤️
+      </Button>
+    </motion.div>
+  );
+}
+
 export default function MissionScreen({ mission, stationId, isLast, onComplete }) {
   const [subPhase, setSubPhase] = useState(mission.isFirstMission ? 'envelope' : 'task');
   const [showPhotoWarning, setShowPhotoWarning] = useState(false);
@@ -34,7 +115,7 @@ export default function MissionScreen({ mission, stationId, isLast, onComplete }
     setSubPhase('intro');
   };
 
-  const handleVideoConfirm = () => {
+  const handleIntroConfirm = () => {
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.currentTime = 0;
@@ -47,16 +128,21 @@ export default function MissionScreen({ mission, stationId, isLast, onComplete }
       setShowPhotoWarning(true);
       return;
     }
+    if (mission.hasSalsaVideo) {
+      setSubPhase('salsa');
+      return;
+    }
+    if (mission.isLastMission) {
+      setSubPhase('shely');
+      return;
+    }
     onComplete();
   };
-
-  const hasVideo = Boolean(missionConfig.proposalVideoUrl);
 
   return (
     <div dir="rtl" className="min-h-screen relative overflow-hidden bg-gradient-to-br from-violet-300 via-purple-200 to-pink-200">
       <FoodEmojiBg />
 
-      {/* מוזיקה של המירוץ למיליון */}
       {mission.isFirstMission && missionConfig.musicPath && (
         <audio ref={audioRef} src={missionConfig.musicPath} loop preload="auto" />
       )}
@@ -82,7 +168,6 @@ export default function MissionScreen({ mission, stationId, isLast, onComplete }
                 רגע לפני שממשיכים... 👀
               </motion.p>
 
-              {/* Amazing Race style envelope */}
               <motion.button
                 onClick={handleEnvelopeClick}
                 whileTap={{ scale: 0.93 }}
@@ -91,9 +176,7 @@ export default function MissionScreen({ mission, stationId, isLast, onComplete }
                 className="w-full cursor-pointer bg-transparent border-none p-0 block"
                 aria-label="פתחו את המעטפה"
               >
-                {/* Envelope body */}
                 <div className="relative w-full rounded-lg overflow-hidden shadow-2xl border-4 border-black">
-                  {/* Top flap (triangle) */}
                   <div className="bg-yellow-400 w-full" style={{ height: '60px', position: 'relative' }}>
                     <div
                       style={{
@@ -109,20 +192,13 @@ export default function MissionScreen({ mission, stationId, isLast, onComplete }
                       }}
                     />
                   </div>
-
-                  {/* Main body */}
                   <div className="bg-yellow-400 px-4 pb-4 pt-2">
-                    {/* Show title band */}
                     <div className="bg-black text-yellow-400 font-black text-center py-2 px-3 mb-3 tracking-widest text-base rounded">
                       המירוץ למיליון
                     </div>
-
-                    {/* Press here button */}
                     <div className="bg-yellow-300 border-4 border-black rounded-lg py-3 px-4 mb-3 shadow-inner">
                       <p className="font-black text-black text-xl tracking-wide">PRESS HERE</p>
                     </div>
-
-                    {/* Bottom yellow band */}
                     <div className="bg-yellow-500 text-black font-bold text-center py-1 text-sm rounded tracking-wider">
                       ✉ הודעה מיוחדת ✉
                     </div>
@@ -140,7 +216,7 @@ export default function MissionScreen({ mission, stationId, isLast, onComplete }
             </motion.div>
           )}
 
-          {/* ─── שלב 2: אינטרו + סרטון ─── */}
+          {/* ─── שלב 2: אינטרו המירוץ למיליון ─── */}
           {subPhase === 'intro' && (
             <motion.div
               key="intro"
@@ -151,43 +227,29 @@ export default function MissionScreen({ mission, stationId, isLast, onComplete }
             >
               <div className="text-center mb-4">
                 <span className="text-4xl">🏆</span>
-                <h2 className="text-xl font-black mt-2 mb-1 text-foreground leading-snug">
-                  לפני שנמשיך לתחנה הבאה...
+                <h2 className="text-2xl font-black mt-2 mb-1 text-foreground leading-snug">
+                  חחחח חשבתם שרק תאכלו כאן??
                 </h2>
-                <p className="text-lg font-bold text-primary">
-                  חשבתם שרק תאכלו כאן?? 😈
+                <p className="text-xl font-black text-primary mt-1">
+                  ברוכים הבאים למירוץ למיליון! 🏆
                 </p>
               </div>
 
               <div className="bg-gradient-to-br from-amber-50 to-orange-50 rounded-2xl p-4 mb-4 border border-amber-200/50 text-center">
-                <p className="font-bold text-foreground mb-1 leading-snug">
-                  לפני כל תחנה תקבלו משימה שיהיה עליכם{' '}
-                  <span className="text-primary">חובה</span> לבצע!
+                <p className="font-bold text-foreground leading-relaxed">
+                  עליכם לעמוד במשימות לפני שתוכלו להמשיך לתחנה הבאה.
                 </p>
-                <p className="text-primary font-black text-lg mt-2">
-                  מוכנים למשימה הראשונה? 🔥
+                <p className="text-primary font-black text-xl mt-3">
+                  מוכנים?? 🔥
                 </p>
               </div>
 
-              {hasVideo && isYouTubeUrl(missionConfig.proposalVideoUrl) && (
-                <div className="bg-purple-50 rounded-2xl p-4 mb-4 border border-purple-200/50 text-center">
-                  <iframe
-                    src={getYouTubeEmbedUrl(missionConfig.proposalVideoUrl)}
-                    className="w-full rounded-xl"
-                    style={{ aspectRatio: '16/9' }}
-                    allow="autoplay; encrypted-media; picture-in-picture"
-                    allowFullScreen
-                    title="סרטון הצעה"
-                  />
-                </div>
-              )}
-
               <Button
                 size="lg"
-                onClick={handleVideoConfirm}
+                onClick={handleIntroConfirm}
                 className="bg-yellow-400 hover:bg-yellow-500 text-black border-4 border-black rounded-xl w-full py-5 text-lg font-black shadow-lg active:scale-95 transition-transform"
               >
-                חחח יאלה! אנחנו איתך 🎉
+                מוכנים! יאלה! 🎉
               </Button>
             </motion.div>
           )}
@@ -250,13 +312,137 @@ export default function MissionScreen({ mission, stationId, isLast, onComplete }
                 </motion.p>
               )}
 
+              {mission.hasMemoriesVideo && (
+                <Button
+                  size="lg"
+                  onClick={() => setSubPhase('memories')}
+                  className="bg-pink-400 hover:bg-pink-500 text-white rounded-full w-full py-5 text-base font-bold shadow-lg mb-3 gap-2"
+                >
+                  ▶ לרגעים יפים 💕
+                </Button>
+              )}
+
+              {!mission.hasMemoriesVideo && (
+                <Button
+                  size="lg"
+                  onClick={handleComplete}
+                  className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-full w-full py-5 text-base font-bold shadow-lg"
+                >
+                  {mission.isLastMission
+                    ? 'יאלה קח אותנו לסיום המסלול 🎊'
+                    : isLast
+                    ? 'יאללה לסיום! 🎊'
+                    : 'יאללה לתחנה הבאה! ➡️'}
+                </Button>
+              )}
+            </motion.div>
+          )}
+
+          {/* ─── שלב 4: סלסה — לאחר משימה 1 ─── */}
+          {subPhase === 'salsa' && (
+            <motion.div
+              key="salsa"
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0 }}
+              className="bg-white/90 backdrop-blur-md rounded-3xl p-6 max-w-sm w-full shadow-2xl border border-white/50 text-center"
+            >
+              <div className="text-4xl mb-3">🤖💭</div>
+              <h2 className="text-xl font-black text-foreground mb-2 leading-snug">
+                בעצם..
+              </h2>
+              <p className="text-lg font-bold text-primary mb-4">
+                בואו נזכר יחד עם ה-AI איך הכרתם...
+              </p>
+
+              <div className="rounded-2xl overflow-hidden shadow-lg border-2 border-violet-200 mb-5">
+                {isYouTubeUrl(missionConfig.salsaVideoUrl) ? (
+                  <iframe
+                    src={getYouTubeEmbedUrl(missionConfig.salsaVideoUrl)}
+                    className="w-full"
+                    style={{ aspectRatio: '16/9' }}
+                    allow="autoplay; encrypted-media; picture-in-picture"
+                    allowFullScreen
+                    title="סרטון סלסה"
+                  />
+                ) : (
+                  <video
+                    src={missionConfig.salsaVideoUrl}
+                    className="w-full"
+                    controls
+                    playsInline
+                    style={{ aspectRatio: '16/9' }}
+                  />
+                )}
+              </div>
+
               <Button
                 size="lg"
-                onClick={handleComplete}
+                onClick={onComplete}
                 className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-full w-full py-5 text-base font-bold shadow-lg"
               >
-                {isLast ? 'יאללה לסיום! 🎊' : 'יאללה לתחנה הבאה! ➡️'}
+                הבנו! 😄 יאלה לתחנה הבאה! ➡️
               </Button>
+            </motion.div>
+          )}
+
+          {/* ─── שלב 5: זיכרונות — משימה 5 ─── */}
+          {subPhase === 'memories' && (
+            <MemoriesSlideshow
+              images={missionConfig.memoriesImages}
+              musicPath={missionConfig.memoriesMusicPath}
+              onDone={onComplete}
+            />
+          )}
+
+          {/* ─── שלב 6: שלי — משימה 6 (האחרונה) ─── */}
+          {subPhase === 'shely' && (
+            <motion.div
+              key="shely"
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0 }}
+              className="flex flex-col items-center w-full max-w-sm text-center"
+            >
+              <motion.div
+                initial={{ y: -20, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                transition={{ delay: 0.3 }}
+                className="bg-white/90 backdrop-blur-md rounded-3xl p-6 shadow-2xl border border-white/50 w-full"
+              >
+                <div className="text-3xl mb-3">😂😂😂</div>
+                <motion.div
+                  className="rounded-2xl overflow-hidden shadow-xl border-4 border-white mb-4"
+                  style={{ maxHeight: '55vh' }}
+                  initial={{ scale: 0.8 }}
+                  animate={{ scale: 1 }}
+                  transition={{ delay: 0.5, type: 'spring', bounce: 0.4 }}
+                >
+                  <img
+                    src="/images/shely.jpeg"
+                    alt="שלי"
+                    className="w-full object-cover object-top"
+                    style={{ maxHeight: '55vh' }}
+                  />
+                </motion.div>
+
+                <motion.h2
+                  className="text-2xl font-black text-foreground mb-5 leading-snug"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.8 }}
+                >
+                  חחחחחח ידעתי שאני הבת המועדפת 😏
+                </motion.h2>
+
+                <Button
+                  size="lg"
+                  onClick={onComplete}
+                  className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-full w-full py-5 text-base font-bold shadow-lg"
+                >
+                  יאלה סיימנו! 🎊
+                </Button>
+              </motion.div>
             </motion.div>
           )}
 

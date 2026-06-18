@@ -192,7 +192,11 @@ export default function Station() {
                     onClick={handleNextStation}
                     className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-full w-full py-6 text-lg font-bold shadow-lg mt-4"
                   >
-                    {isLast ? 'בייי בייי סיימנו! 🎊' : 'למקום הבא! ➡️'}
+                    {isLast
+                      ? stationMission
+                        ? 'למשימה הסופית! 🎯'
+                        : 'סיימנו! 🎊'
+                      : 'למקום הבא! ➡️'}
                   </Button>
                 </motion.div>
               )}

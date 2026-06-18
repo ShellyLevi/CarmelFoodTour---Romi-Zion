@@ -12,7 +12,7 @@ export default function Finale() {
   const allPhotos = getAllPhotos();
 
   const canvasRef = useRef(null);
-  const [collageState, setCollageState] = useState('idle'); // idle | joke | generating | done
+  const [collageState, setCollageState] = useState('idle');
   const [collageUrl, setCollageUrl] = useState(null);
   const [error, setError] = useState(null);
 
@@ -31,15 +31,11 @@ export default function Finale() {
       const HEADER = 70;
       const FOOTER = 50;
 
-      // בחירת עמודות חכמה — ללא חלקים ריקים:
-      // 1→1, 2→2, 3→3, 4→2×2, 5→3+2, 6→3×2, 7→3+3+1, וכו'
       const cols = photos.length === 1 ? 1
                  : photos.length === 2 ? 2
                  : photos.length === 4 ? 2
                  : 3;
       const rows = Math.ceil(photos.length / cols);
-
-      // כמה תמונות בשורה האחרונה
       const lastRowCount = photos.length % cols === 0 ? cols : photos.length % cols;
 
       const W = cols * TILE + (cols + 1) * GAP;
@@ -67,7 +63,6 @@ export default function Finale() {
         const col = i % cols;
         const row = Math.floor(i / cols);
         const isLastRow = row === rows - 1;
-        // מרכז את השורה האחרונה אם לא מלאה
         const rowOffsetX = isLastRow ? (cols - lastRowCount) * (TILE + GAP) / 2 : 0;
         const x = GAP + rowOffsetX + col * (TILE + GAP);
         const y = HEADER + GAP + row * (TILE + GAP);
@@ -152,15 +147,21 @@ export default function Finale() {
           transition={{ delay: 0.3 }}
           className="bg-white/85 backdrop-blur-md rounded-3xl p-6 shadow-2xl max-w-sm w-full text-center border border-white/50"
         >
-          <h1 className="text-2xl font-black text-foreground mb-3 leading-relaxed">
-            {tourConfig.endingTitle}
+          <div className="text-4xl mb-2">🎂🎉🎈</div>
+          <h1 className="text-3xl font-black text-primary mb-2 leading-relaxed">
+            יום הולדת שמח רומי!
           </h1>
-          <h2 className="text-xl font-bold text-primary mb-2">
-            {tourConfig.endingSubtitle}
+          <h2 className="text-xl font-bold text-foreground mb-3 leading-relaxed">
+            {tourConfig.endingTitle}
           </h2>
-          <p className="text-lg text-foreground/80 font-medium mb-4">
-            {tourConfig.endingMessage}
+          <p className="text-base font-bold text-primary mb-2">
+            {tourConfig.endingSubtitle}
           </p>
+          {tourConfig.endingMessage ? (
+            <p className="text-lg text-foreground/80 font-medium mb-4">
+              {tourConfig.endingMessage}
+            </p>
+          ) : null}
 
           {groupPhotos.length > 0 && (
             <div className="mb-4">
@@ -181,7 +182,7 @@ export default function Finale() {
           )}
 
           <div className="flex gap-2 justify-center text-3xl mb-2">
-            {['🍕', '🥨', '🌮', '🍔', '🍪', '🍣', '🧆'].map((e, i) => (
+            {['🍕', '🌮', '🥙', '🥟', '🍙', '🥐', '🍦'].map((e, i) => (
               <motion.span key={i}
                 animate={{ y: [0, -5, 0] }}
                 transition={{ duration: 1, delay: i * 0.15, repeat: Infinity }}
@@ -209,11 +210,10 @@ export default function Finale() {
             <p className="text-destructive text-sm font-bold mb-3">{error}</p>
           )}
 
-          {/* כפתור ראשוני — צור קולאז' */}
           {collageState === 'idle' && (
             <Button
               size="lg"
-              onClick={() => setCollageState('joke')}
+              onClick={generateCollage}
               className="bg-secondary hover:bg-secondary/90 text-secondary-foreground rounded-full w-full py-5 text-base font-bold shadow-lg gap-2 mt-3"
             >
               <Image className="w-5 h-5" />
@@ -221,36 +221,10 @@ export default function Finale() {
             </Button>
           )}
 
-          {/* ה-Easter Egg 😂 */}
-          {collageState === 'joke' && (
-            <motion.div
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              className="mt-3 space-y-3"
-            >
-              <img
-                src="/images/marriage jpg.png"
-                alt="הפתעה"
-                className="w-full rounded-2xl shadow-lg border-2 border-white"
-              />
-              <Button
-                size="lg"
-                onClick={generateCollage}
-                className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-full w-full py-4 text-sm font-bold shadow-lg"
-              >
-                אופס... זה לא הקולאז׳ הנכון 😅
-                <br />
-                לחץ כאן ליצירת קולאז׳ אמיתי!
-              </Button>
-            </motion.div>
-          )}
-
-          {/* יוצר קולאז' */}
           {collageState === 'generating' && (
             <p className="text-primary font-bold mt-4 animate-pulse">יוצר קולאז׳... ✨</p>
           )}
 
-          {/* קולאז' מוכן */}
           {collageState === 'done' && collageUrl && (
             <div className="space-y-3 mt-3">
               <img src={collageUrl} alt="קולאז' הסיור" className="w-full rounded-2xl shadow-lg border-2 border-white" />
@@ -270,27 +244,33 @@ export default function Finale() {
                 <Share2 className="w-5 h-5" />
                 שתף בוואטסאפ 💬
               </Button>
+
+              {/* הורדת תמונות בנפרד */}
+              <div className="pt-2 border-t border-foreground/10">
+                <p className="text-sm font-bold text-foreground/60 mb-2">הורד תמונות בנפרד 📷</p>
+                <div className="grid grid-cols-3 gap-2">
+                  {allPhotos.map((photo, i) => (
+                    <div key={i} className="relative aspect-square rounded-xl overflow-hidden border-2 border-white shadow">
+                      <img src={photo} alt={`תמונה ${i + 1}`} className="w-full h-full object-cover" />
+                      <button
+                        onClick={() => {
+                          const link = document.createElement('a');
+                          link.href = photo;
+                          link.download = `תמונה-${i + 1}.jpg`;
+                          link.click();
+                        }}
+                        className="absolute inset-0 flex items-end justify-center pb-1 bg-black/0 hover:bg-black/30 transition-colors group"
+                        aria-label={`הורד תמונה ${i + 1}`}
+                      >
+                        <Download className="w-4 h-4 text-white opacity-0 group-hover:opacity-100 transition-opacity drop-shadow" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           )}
         </motion.div>
-
-        {collageState === 'done' && (
-          <motion.div
-            initial={{ y: 20, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={{ delay: 0.3 }}
-            className="max-w-sm w-full"
-          >
-            <Link to="/still-hungry">
-              <Button
-                size="lg"
-                className="bg-white/85 hover:bg-white text-foreground border border-white/50 rounded-full w-full py-5 text-base font-bold shadow-lg"
-              >
-                עוד קצת רעבים? 🍽️
-              </Button>
-            </Link>
-          </motion.div>
-        )}
 
         <p className="text-xs text-foreground/40 mt-2 text-center">
           © כל הזכויות שמורות לשלי לוי

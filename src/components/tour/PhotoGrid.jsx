@@ -1,5 +1,13 @@
 import React from 'react';
 import { motion } from 'framer-motion';
+import { Download } from 'lucide-react';
+
+function downloadPhoto(url, index) {
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `תמונה-${index + 1}.jpg`;
+  link.click();
+}
 
 export default function PhotoGrid({ photos, onDelete }) {
   if (!photos.length) return null;
@@ -30,6 +38,13 @@ export default function PhotoGrid({ photos, onDelete }) {
               ✕
             </button>
           )}
+          <button
+            onClick={() => downloadPhoto(url, i)}
+            className="absolute bottom-1 left-1 bg-black/60 hover:bg-black/80 text-white rounded-full w-6 h-6 flex items-center justify-center shadow-md"
+            aria-label="הורד תמונה"
+          >
+            <Download className="w-3 h-3" />
+          </button>
         </motion.div>
       ))}
     </div>

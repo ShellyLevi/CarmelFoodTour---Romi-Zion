@@ -64,7 +64,7 @@ export default function Welcome() {
               {tourConfig.welcomeSubtitle}
             </h2>
 
-            <p className="text-lg text-foreground/80 leading-relaxed mb-4 font-medium">
+            <p className="text-lg text-foreground/80 leading-relaxed mb-4 font-medium whitespace-pre-line">
               {tourConfig.welcomeMessage}
             </p>
 
