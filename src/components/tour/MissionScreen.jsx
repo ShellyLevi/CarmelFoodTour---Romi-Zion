@@ -7,6 +7,36 @@ import FoodEmojiBg from '@/components/tour/FoodEmojiBg';
 import { missionConfig } from '@/lib/tourConfig';
 import { useTour } from '@/lib/tourContext';
 
+function SpeakerIndicator({ label }) {
+  const heights = [40, 75, 55, 90, 60, 80, 45];
+  return (
+    <motion.div
+      className="flex items-center gap-2 bg-white/25 backdrop-blur-sm rounded-full px-4 py-2"
+      initial={{ opacity: 0, scale: 0.9 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={{ delay: 0.5 }}
+    >
+      <div className="flex items-end gap-0.5" style={{ height: '18px' }}>
+        {heights.map((h, i) => (
+          <motion.div
+            key={i}
+            className="w-1 bg-white rounded-full"
+            style={{ originY: 1 }}
+            animate={{ scaleY: [0.3, h / 90, 0.3] }}
+            transition={{
+              duration: 0.6,
+              delay: i * 0.07,
+              repeat: Infinity,
+              ease: 'easeInOut',
+            }}
+          />
+        ))}
+      </div>
+      <span className="text-white text-sm font-black drop-shadow">{label}</span>
+    </motion.div>
+  );
+}
+
 function isYouTubeUrl(url) {
   return url && (url.includes('youtube.com') || url.includes('youtu.be'));
 }
@@ -52,12 +82,15 @@ function MemoriesSlideshow({ images, musicPath, onDone }) {
       {musicPath && <audio ref={audioRef} src={musicPath} loop preload="auto" />}
 
       <motion.p
-        className="text-xl font-black text-white drop-shadow-lg mb-4"
+        className="text-xl font-black text-white drop-shadow-lg mb-2"
         animate={{ opacity: [0.8, 1, 0.8] }}
         transition={{ duration: 2, repeat: Infinity }}
       >
         💕 רגעים יפים 💕
       </motion.p>
+      <div className="mb-4">
+        <SpeakerIndicator label="הדליקו רמקול לשיר!" />
+      </div>
 
       <div className="relative w-full rounded-3xl overflow-hidden shadow-2xl border-4 border-white/80 mb-4" style={{ aspectRatio: '1/1' }}>
         <AnimatePresence>
@@ -206,13 +239,16 @@ export default function MissionScreen({ mission, stationId, isLast, onComplete }
                 </div>
               </motion.button>
 
-              <motion.p
-                className="text-base font-bold text-white/90 drop-shadow mt-6"
-                animate={{ opacity: [0.6, 1, 0.6] }}
-                transition={{ duration: 2, repeat: Infinity }}
-              >
-                לחצו על המעטפה ותפעילו סאונד 🔊
-              </motion.p>
+              <div className="flex flex-col items-center gap-3 mt-6">
+                <SpeakerIndicator label="הדליקו רמקול לפני שלוחצים!" />
+                <motion.p
+                  className="text-sm text-white/70 drop-shadow"
+                  animate={{ opacity: [0.5, 0.9, 0.5] }}
+                  transition={{ duration: 2, repeat: Infinity }}
+                >
+                  לחצו על המעטפה לפתיחה 👆
+                </motion.p>
+              </div>
             </motion.div>
           )}
 

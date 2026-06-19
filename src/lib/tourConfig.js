@@ -29,7 +29,7 @@ export const tourConfig = {
 export const missionConfig = {
   musicPath: "/audio/hamitratz.mp3",
   salsaVideoUrl: "/images/salsa.mp4",
-  memoriesMusicPath: "/audio/song.mp3",
+  memoriesMusicPath: "/images/song.mp3",
   memoriesImages: [
     "/images/WhatsApp Image 2026-06-17 at 20.54.26.jpeg",
     "/images/WhatsApp Image 2026-06-17 at 20.54.26 (1).jpeg",
